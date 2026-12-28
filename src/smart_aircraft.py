@@ -10175,7 +10175,7 @@ FLIGHT_KEYS = ('w', 's', 'a', 'd', 'up arrow', 'down arrow', 'left arrow', 'righ
 
 
 def input(key):
-    global ai_mode, cam_mode
+    global ai_mode, cam_mode, throttle
     if key == '9' and loading is None and not hangar_open:
         load_map('city:delhi')
         return
