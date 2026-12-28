@@ -14,7 +14,7 @@ WHAT'S IN IT
   * STAGE 6 AIRFRAME SYSTEMS: per-aircraft component integrity, handling/engine penalties, damage diagnostics, runway landing and airbase repair
   * STAGES 7 + 8: engineering estimates, flight-data recorder, CSV export and experiment analysis
   * STAGE 9: terrain-aware waypoint circuit navigation, route extension and autopilot pause/resume
-  * STAGE 10: optional advanced force/moment flight dynamics (F11 toggles CLASSIC / ADVANCED)
+  * STAGE 10: optional advanced force/moment flight dynamics (NUM 6 toggles CLASSIC / ADVANCED)
   * 13 aircraft in the HANGAR (H): trainer, biplane, jet fighter, airliner, flying wing, warbird, aerobatic plane,
     twin-turboprop, business jet, supersonic airliner, glider, helicopter, hot-air balloon - 4 paints each
   * SMART CITIES (M): search/select cities worldwide; real Overture building footprints, available heights/floors, roads and real elevation; Delhi preset on key 9
@@ -22,16 +22,16 @@ WHAT'S IN IT
   * Animated ocean and OSM-mapped inland water; resilient water queries split into smaller areas with endpoint failover
   * X-ray telemetry is stored in the per-user app-data folder to avoid Downloads/OneDrive write-lock errors
   * Stage 3: higher-detail streamed terrain + Search & Rescue disaster missions (N / X / Space)
-  * Fast: numpy generation + a disk cache (cache/ folder, F9 clears it). Without numpy it still runs, just slower.
+  * Fast: numpy generation + a disk cache (cache/ folder, NUM 4 clears it). Without numpy it still runs, just slower.
 
 CONTROLS
   W/S nose up/down    A/D bank left/right    E/Q throttle      V camera      H hangar     G weather
   P autopilot         I waypoint circuit   O add waypoint   R restart              1-6 maps          7/8 real places   L local import   M map picker
   N Search & Rescue   X sensor scan   B encounters   K target   F arcade rocket   J visual flares   U radar
-  F6 airframe diagnostics   Enter repair when parked at a base   Backspace wheel brakes while on runway   F9 cache   Esc quit
+  NUM 1 airframe diagnostics   Enter repair when parked at a base   Backspace wheel brakes while on runway   NUM 4 cache   Esc quit
   Helicopter: W/S forward/back, A/D turn, E/Q climb/descend (it can land).  Balloon: E/Q burner, A/D turn view.
   ESP32 plane: tilt the model to fly   Z set level   T switch ESP32 / keyboard
-  Engineering Lab: F7 panel   F8 start/stop experiment   F10 export CSV   F11 flight model
+  Engineering Lab: NUM 2 panel   NUM 3 start/stop experiment   NUM 5 export CSV   NUM 6 flight model
 Optional: dashboard.html next to this file for the X-ray browser dashboard. Recommended: pip install numpy; GeoTIFF support: pip install rasterio
 """
 import gc, io, math, random, os, sys, shutil, hashlib, json, csv, datetime, urllib.request, urllib.parse, threading, http.server, socketserver, webbrowser, socket, struct, base64, wave, subprocess, sysconfig
@@ -9793,7 +9793,7 @@ def toggle_engineering_panel():
     global engineering_panel
     engineering_state['panel'] = not engineering_state['panel']
     if engineering_panel is None:
-        engineering_panel = Text('', parent=camera.ui, position=(-0.865, 0.405), origin=(-0.5, 0.5),
+        engineering_panel = Text('', parent=camera.ui, position=(-0.865, 0.205), origin=(-0.5, 0.5),
                                  scale=0.72, color=Color(0.68, 0.91, 0.83, 1), background=True,
                                  enabled=False)
     engineering_panel.enabled = engineering_state['panel']
@@ -9825,7 +9825,7 @@ def _update_engineering_panel(force=False):
             f'LIFT / WEIGHT  {d["lift_weight_ratio_est"]:7.2f}\n'
             f'G-LOAD         {d["g_load"]:7.2f} g\n'
             f'ENGINE HEALTH  {d["engine_health_pct"]:7.1f} %\n'
-            'F7 hide  |  F8 record  |  F10 export CSV'
+            'NUM 2 hide  |  NUM 3 record  |  NUM 5 export CSV'
         )
     except Exception as exc:
         engineering_panel.text = 'ENGINEERING LAB ERROR\n' + str(exc)[:100]
@@ -9988,7 +9988,8 @@ def update():
                 flight_dynamics_seeded = True
             mode_name, mass_est, area_est, cd0_est, k_est, cla_est, clmax_est = _engineering_reference_values()
             size_est = max(4.0, float(CRAFTS[craft_idx].get('size', 11.0)))
-            params = flight_dynamics.p            params.mass_kg = max(250.0, mass_est)
+            params = flight_dynamics.params
+            params.mass_kg = max(250.0, mass_est)
             params.wing_area_m2 = max(5.0, area_est)
             params.span_m = max(3.0, float(PF.get('wing_span_m', size_est * 1.15)))
             params.chord_m = params.wing_area_m2 / params.span_m
@@ -10300,15 +10301,15 @@ def input(key):
             set_combat_alert('FIRING ERROR: %s' % exc, 'danger', 3.5)
     elif key == 'j':
         deploy_visual_flares()
-    elif key == 'f6':
+    elif key == 'num 1':
         toggle_airframe_panel()
-    elif key == 'f7':
+    elif key == 'num 2':
         toggle_engineering_panel()
-    elif key == 'f8':
+    elif key == 'num 3':
         toggle_engineering_recording()
-    elif key == 'f10':
+    elif key == 'num 5':
         export_engineering_csv()
-    elif key == 'f11':
+    elif key == 'num 6':
         global flight_model_mode, flight_dynamics_seeded
         flight_model_mode = 'ADVANCED' if flight_model_mode == 'CLASSIC' else 'CLASSIC'
         flight_dynamics_seeded = False
@@ -10359,7 +10360,7 @@ def input(key):
         ok = controller.esp.calibrate()
         message.text = 'ESP32 LEVEL SET - this tilt is now neutral' if ok else 'ESP32 not connected'
         objective['msg_until'] = monotonic() + 2.5
-    elif key == 'f9':
+    elif key == 'num 4':
         cache_clear()
         message.text, message.color = 'Cache cleared (it will be rebuilt as you fly)', color.yellow
         objective['msg_until'] = monotonic() + 2.5
@@ -10370,6 +10371,6 @@ def input(key):
 set_craft(0)
 if os.path.exists(os.path.join(DASHBOARD_DIR, 'dashboard.html')):
     start_xray_dashboard()
-print('Starting Smart Aircraft Stage 9.0. V cycles CHASE / COCKPIT / WIDE / CINEMATIC views; B encounters; K target; U sector display; F arcade energy bolt; J visual flares; F6 airframe diagnostics.')
+print('Starting Smart Aircraft Stage 9.0. V cycles CHASE / COCKPIT / WIDE / CINEMATIC views; B encounters; K target; U sector display; F arcade energy bolt; J visual flares; NUM 1 airframe diagnostics.')
 load_map('mountains')
 app.run()
