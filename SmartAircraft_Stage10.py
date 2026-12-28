@@ -4,7 +4,7 @@ Smart Aircraft - KILOMETRE WORLD · STAGE 9.0 WAYPOINT AUTONAV + ENGINEERING LAB
 Maps are 16 - 40 km wide, aircraft fly at real speeds, and the scenery streams in around you.
 
 WHAT'S IN IT
-  * 6 large maps (keys 1-6): Metropolis, Alpine valley, Archipelago, Red canyon, Glacier valley, Grand Alps
+  * 6 large maps (press 1 to open the map list): Metropolis, Alpine valley, Archipelago, Red canyon, Glacier valley, Grand Alps
   * 12 REAL places (keys 7 / 8): Everest, Grand Canyon, Matterhorn, Fuji, Hawaii, Yosemite, Iceland, Dolomites,
     Santorini, Kilimanjaro, Rio, Milford Sound - real elevation data downloaded once (needs internet the first time);
     add coordinate-based places in places.json
@@ -26,7 +26,7 @@ WHAT'S IN IT
 
 CONTROLS
   W/S nose up/down    A/D bank left/right    E/Q throttle      V camera      H hangar     G weather
-  P autopilot         I waypoint circuit   O add waypoint   R restart              1-6 maps          7/8 real places   L local import   M map picker
+  P autopilot         I waypoint circuit   O add waypoint   R restart              1 map menu (choose a map)          7/8 real places   L local import   M map picker
   N Search & Rescue   X sensor scan   B encounters   K target   F arcade rocket   J visual flares   U radar
   NUM 1 airframe diagnostics   Enter repair when parked at a base   Backspace wheel brakes while on runway   NUM 4 cache   Esc quit
   Helicopter: W/S forward/back, A/D turn, E/Q climb/descend (it can land).  Balloon: E/Q burner, A/D turn view.
@@ -8171,36 +8171,56 @@ mm_marker = Entity(parent=minimap, model=Mesh(vertices=[(-.5, -.5, 0), (.5, -.5,
 mm_obj = Entity(parent=minimap, model='quad', color=color.yellow, scale=0.035, z=-1)
 
 _button_x = mm_pos.x
-_button_y = mm_pos.y - 0.255
-_button_gap = 0.043
+_button_y = mm_pos.y - 0.145
+_button_gap = 0.035
+_BUTTON_COLOR = Color(0.10, 0.25, 0.34, 0.96)
 import_terrain_button = Button(text='IMPORT TERRAIN  [L]', parent=camera.ui,
-                               scale=(0.205, 0.036), position=(_button_x, _button_y),
-                               color=Color(0.08, 0.28, 0.42, 0.96),
-                               on_click=lambda: import_local_terrain())
+                               scale=(0.178, 0.029), position=(_button_x, _button_y),
+                               color=_BUTTON_COLOR, on_click=lambda: import_local_terrain())
 map_picker_button = Button(text='SELECT MAP  [M]', parent=camera.ui,
-                           scale=(0.205, 0.036), position=(_button_x, _button_y - _button_gap),
-                           color=Color(0.08, 0.34, 0.28, 0.96),
-                           on_click=lambda: start_map_picker())
+                           scale=(0.178, 0.029), position=(_button_x, _button_y - _button_gap),
+                           color=_BUTTON_COLOR, on_click=lambda: start_map_picker())
 search_rescue_button = Button(text='RESCUE MODE  [N]', parent=camera.ui,
-                              scale=(0.205, 0.036), position=(_button_x, _button_y - 2 * _button_gap),
-                              color=Color(0.48, 0.22, 0.08, 0.96),
+                              scale=(0.178, 0.029), position=(_button_x, _button_y - 2 * _button_gap),
+                              color=_BUTTON_COLOR,
                               on_click=lambda: (stop_search_rescue() if rescue_state['active'] else start_search_rescue()))
 sensor_button = Button(text='SENSOR  /  STANDARD', parent=camera.ui,
-                       scale=(0.205, 0.036), position=(_button_x, _button_y - 3 * _button_gap),
-                       color=Color(0.12, 0.30, 0.48, 0.96),
-                       on_click=lambda: cycle_sensor_mode())
+                       scale=(0.178, 0.029), position=(_button_x, _button_y - 3 * _button_gap),
+                       color=_BUTTON_COLOR, on_click=lambda: cycle_sensor_mode())
 city_map_button = Button(text='SELECT 3D CITY', parent=camera.ui,
-                         scale=(0.205, 0.036), position=(_button_x, _button_y - 4 * _button_gap),
-                         color=Color(0.30, 0.22, 0.48, 0.98),
-                         on_click=lambda: start_map_picker(city_mode=True))
+                         scale=(0.178, 0.029), position=(_button_x, _button_y - 4 * _button_gap),
+                         color=_BUTTON_COLOR, on_click=lambda: start_map_picker(city_mode=True))
 combat_button = Button(text='AIR ENCOUNTERS  [B]', parent=camera.ui,
-                       scale=(0.205, 0.036), position=(_button_x, _button_y - 5 * _button_gap),
-                       color=Color(0.42, 0.12, 0.16, 0.98),
+                       scale=(0.178, 0.029), position=(_button_x, _button_y - 5 * _button_gap),
+                       color=_BUTTON_COLOR,
                        on_click=lambda: (stop_combat() if combat_state['active'] else start_combat()))
 radar_button = Button(text='RADAR DISPLAY  [U]', parent=camera.ui,
-                       scale=(0.205, 0.036), position=(_button_x, _button_y - 6 * _button_gap),
-                       color=Color(0.08, 0.30, 0.28, 0.98),
-                       on_click=lambda: toggle_combat_radar())
+                      scale=(0.178, 0.029), position=(_button_x, _button_y - 6 * _button_gap),
+                      color=_BUTTON_COLOR, on_click=lambda: toggle_combat_radar())
+
+# Press 1 to open/close the six-map quick selector. Number keys no longer load maps directly.
+_map_menu_open = False
+_map_menu_names = ('Metropolis', 'Alpine Valley', 'Archipelago', 'Red Canyon', 'Glacier Valley', 'Grand Alps')
+_map_menu_buttons = []
+def toggle_quick_map_menu():
+    global _map_menu_open
+    _map_menu_open = not _map_menu_open
+    for _b in _map_menu_buttons:
+        _b.enabled = _map_menu_open
+def choose_quick_map(index):
+    global _map_menu_open
+    if 0 <= index < len(WORLD_ORDER):
+        _map_menu_open = False
+        for _b in _map_menu_buttons:
+            _b.enabled = False
+        load_map(WORLD_ORDER[index])
+for _i, _name in enumerate(_map_menu_names):
+    _b = Button(text=_name, parent=camera.ui, scale=(0.155, 0.027),
+                position=(mm_pos.x - 0.185, mm_pos.y + 0.105 - _i * 0.034),
+                color=_BUTTON_COLOR, enabled=False,
+                on_click=lambda i=_i: choose_quick_map(i))
+    _map_menu_buttons.append(_b)
+
 # --- rescue mission and sensor instrument strip ---
 rescue_hud_panel = panel((0, 0.300), (0.84, 0.078), alpha=0.55)
 rescue_hud_panel.enabled = False
@@ -10230,13 +10250,11 @@ FLIGHT_KEYS = ('w', 's', 'a', 'd', 'up arrow', 'down arrow', 'left arrow', 'righ
 
 def input(key):
     global ai_mode, cam_mode, throttle
+    if key == '1' and loading is None and not hangar_open:
+        toggle_quick_map_menu()
+        return
     if key == '9' and loading is None and not hangar_open:
         load_map('city:delhi')
-        return
-    if key in ('1', '2', '3', '4', '5', '6'):
-        i = int(key) - 1
-        if i < len(WORLD_ORDER):
-            load_map(WORLD_ORDER[i])
         return
     if key in ('7', '8') and loading is None and current is not None and not hangar_open:
         global real_index
