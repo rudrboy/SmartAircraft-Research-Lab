@@ -1,0 +1,17 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+.idea/
+.vscode/
+*.log
+*.tmp
+cache/
+*.cache
+telemetry.json
+telemetry.json.tmp
+Documents/SmartAircraft_Experiments/
+*.blend1
+.DS_Store
+Thumbs.db
