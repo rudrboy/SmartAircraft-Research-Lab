@@ -47,3 +47,10 @@ Air density uses a standard-atmosphere troposphere approximation with a temperat
 ## Calibration path
 
 For each aircraft, add documented values for mass, wing area, zero-lift drag coefficient, induced drag factor, lift-curve slope, maximum lift coefficient and maximum thrust. Record source and uncertainty. Compare trends against published educational/reference data and controlled simulator experiments before making accuracy claims.
+
+
+## Stage 9 — Waypoint navigation
+
+The route follower is layered over the existing terrain-aware game autopilot. Press I to generate a four-leg local survey circuit and enable autopilot. Press O to append a waypoint 3.5 km ahead of the aircraft at a nominal 1,000 m above terrain. Press P to pause/resume autopilot. The route advances when the aircraft enters a 420 m horizontal arrival radius.
+
+The autopilot steers toward the active waypoint while continuing to sample terrain ahead. Its altitude target is the greater of local terrain clearance, forward terrain clearance, and the waypoint altitude. This is a simplified simulation feature. It is not a certified navigation or collision-avoidance system and does not establish safe real-world operating limits. Global route optimisation, runway approach/landing, weather-aware planning and aircraft-specific control-law validation remain future work.
