@@ -43,6 +43,20 @@ From the repository root:
 py src/smart_aircraft.py
 ```
 
+## Stage 9 — Waypoint autonomous navigation
+
+Stage 9 adds a terrain-aware waypoint route follower on top of the existing game autopilot.
+
+| Key | Action |
+|---|---|
+| `I` | Generate and activate a four-leg survey circuit |
+| `O` | Append a terrain-clear waypoint ahead |
+| `P` | Pause/resume the existing autopilot |
+
+The route follower steers toward each waypoint, advances when within its arrival radius, and requests a terrain-clear altitude. The existing forward terrain/obstacle sampling remains active. The feature supports fixed-wing aircraft and helicopters; balloons are excluded.
+
+This is a simulation navigation feature, not a real-world flight controller. The route planner uses a simple bounded circuit and local terrain samples; it does not perform global path optimisation, certified obstacle clearance, weather-aware route planning, or autonomous runway landing. Test with conservative speeds and inspect the route in the simulator.
+
 ## Engineering Lab controls
 
 | Key | Action |
