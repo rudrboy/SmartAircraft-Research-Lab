@@ -23,7 +23,7 @@ WHAT'S IN IT
 
 CONTROLS
   W/S nose up/down    A/D bank left/right    E/Q throttle      V camera      H hangar     G weather
-  P autopilot         R restart              1-6 maps          7/8 real places   L local import   M map picker
+  P autopilot         I waypoint circuit   O add waypoint   R restart              1-6 maps          7/8 real places   L local import   M map picker
   N Search & Rescue   X sensor scan   B encounters   K target   F arcade rocket   J visual flares   U radar
   F6 airframe diagnostics   Enter repair when parked at a base   Backspace wheel brakes while on runway   F9 cache   Esc quit
   Helicopter: W/S forward/back, A/D turn, E/Q climb/descend (it can land).  Balloon: E/Q burner, A/D turn view.
@@ -4555,6 +4555,9 @@ crash_state = {
 load_g = 1.0
 clock = 0.0
 ai_mode = False
+# Stage 9: waypoint-based autonomous navigation. This is a game/simulation route
+# follower, not a certified autopilot or real-aircraft control law.
+nav_state = {'active': False, 'waypoints': [], 'index': 0, 'arrive_radius_m': 420.0}
 cam_mode = 0                                  # 0 chase, 1 cockpit, 2 far
 worlds, current, terrain, clouds = {}, None, None, None
 loading, load_last = None, ''
@@ -7276,14 +7279,78 @@ def update_rescue_hud():
 _ai_target, _ai_hold = None, 0.0
 
 
+def _nav_distance_to(point):
+    return math.hypot(float(point[0]) - float(pos[0]), float(point[2]) - float(pos[2]))
+
+
+def _nav_bearing_to(point):
+    return math.degrees(math.atan2(float(point[0]) - float(pos[0]),
+                                   float(point[2]) - float(pos[2]))) % 360.0
+
+
+def _nav_start_circuit():
+    """Create a bounded four-leg survey circuit in the current map."""
+    if current is None:
+        return False
+    hr = math.radians(float(heading))
+    fx, fz = math.sin(hr), math.cos(hr)
+    rx, rz = math.cos(hr), -math.sin(hr)
+    # Compact legs stay inside the usual 16–40 km map footprint.
+    offsets = [(0, 3200), (2600, 3200), (2600, 0), (0, 0)]
+    points = []
+    for side, forward in offsets:
+        x = clamp(float(pos[0]) + fx * forward + rx * side, -current.half * 0.78, current.half * 0.78)
+        z = clamp(float(pos[2]) + fz * forward + rz * side, -current.half * 0.78, current.half * 0.78)
+        y = current.ground(x, z) + 900.0
+        points.append((x, y, z))
+    nav_state.update({'active': True, 'waypoints': points, 'index': 0})
+    return True
+
+
+def _nav_append_waypoint():
+    """Append a safe terrain-clear waypoint ahead of the current aircraft."""
+    if current is None:
+        return False
+    hr = math.radians(float(heading))
+    x = clamp(float(pos[0]) + math.sin(hr) * 3500.0, -current.half * 0.82, current.half * 0.82)
+    z = clamp(float(pos[2]) + math.cos(hr) * 3500.0, -current.half * 0.82, current.half * 0.82)
+    y = current.ground(x, z) + 1000.0
+    nav_state['waypoints'].append((x, y, z))
+    if not nav_state['active']:
+        nav_state['active'] = True
+        nav_state['index'] = len(nav_state['waypoints']) - 1
+    return True
+
+
+def _nav_current_target():
+    """Advance reached waypoints and return the active target, or None."""
+    if not nav_state.get('active'):
+        return None
+    points = nav_state.get('waypoints', [])
+    idx = int(nav_state.get('index', 0))
+    while idx < len(points) and _nav_distance_to(points[idx]) <= float(nav_state.get('arrive_radius_m', 420.0)):
+        idx += 1
+    nav_state['index'] = idx
+    if idx >= len(points):
+        nav_state['active'] = False
+        message.text, message.color = 'AUTONAV ROUTE COMPLETE', color.lime
+        objective['msg_until'] = monotonic() + 3.0
+        return None
+    return points[idx]
+
+
 def ai_flight_commands(dt):
-    """Scan ahead, pick a safe heading, steer toward the objective, climb over rising ground."""
+    """Terrain-aware game autopilot with optional waypoint route following."""
     global _ai_target, _ai_hold
     W = current
     look = max(1800.0, speed * 18.0)
     margin = PF['hit_r'] + 8.0
-    goal = objective['entity'] is not None
-    desired = math.degrees(math.atan2(objective['x'] - pos[0], objective['z'] - pos[2])) if goal else heading
+    nav_target = _nav_current_target()
+    goal = nav_target is not None or objective['entity'] is not None
+    if nav_target is not None:
+        desired = _nav_bearing_to(nav_target)
+    else:
+        desired = math.degrees(math.atan2(objective['x'] - pos[0], objective['z'] - pos[2])) if goal else heading
 
     def safety(hd):
         """0..1 (1 = wide open): ground and obstacles along this heading, with wing margin."""
@@ -7320,6 +7387,8 @@ def ai_flight_commands(dt):
     ahead = max(W.ground(pos[0] + math.sin(a) * look * f, pos[2] + math.cos(a) * look * f) for f in (0.15, 0.3, 0.5, 0.75, 1.0))
     here = W.ground(pos[0], pos[2])
     target_alt = max(here + 230.0, ahead + 200.0)
+    if nav_target is not None:
+        target_alt = max(target_alt, float(nav_target[1]))
     pitch_t = clamp((target_alt - pos[1]) * 0.10, -12.0, PF['max_pitch'] * 0.55)
     cruise = PF['min'] + 0.62 * (PF['max'] - PF['min'])
     need = clamp((cruise - PF['min'] + pitch * PF['pitch_speed']) / (PF['max'] - PF['min']), 0, 1)
@@ -10201,6 +10270,18 @@ def input(key):
         objective['msg_until'] = monotonic() + 1.6
     elif key == 'r':
         reset_flight()
+    elif key == 'i':
+        if PF.get('mode') not in ('plane', 'heli'):
+            message.text, message.color = 'WAYPOINT AUTONAV SUPPORTS AIRCRAFT AND HELICOPTERS', color.yellow
+        elif _nav_start_circuit():
+            ai_mode = True
+            throttle = max(throttle, 0.62)
+            message.text, message.color = 'AUTONAV CIRCUIT ACTIVE  /  P TO PAUSE', color.cyan
+        objective['msg_until'] = monotonic() + 3.0
+    elif key == 'o':
+        if _nav_append_waypoint():
+            message.text, message.color = 'WAYPOINT ADDED  /  TOTAL %d' % len(nav_state['waypoints']), color.cyan
+        objective['msg_until'] = monotonic() + 2.5
     elif key == 'p':
         if PF.get('mode') == 'balloon':
             message.text, message.color = 'A balloon has no autopilot: it drifts with the wind', color.yellow
@@ -10228,6 +10309,6 @@ def input(key):
 set_craft(0)
 if os.path.exists(os.path.join(DASHBOARD_DIR, 'dashboard.html')):
     start_xray_dashboard()
-print('Starting Smart Aircraft Stage 6.1. V cycles CHASE / COCKPIT / WIDE / CINEMATIC views; B encounters; K target; U sector display; F arcade energy bolt; J visual flares; F6 airframe diagnostics.')
+print('Starting Smart Aircraft Stage 9.0. V cycles CHASE / COCKPIT / WIDE / CINEMATIC views; B encounters; K target; U sector display; F arcade energy bolt; J visual flares; F6 airframe diagnostics.')
 load_map('mountains')
 app.run()
