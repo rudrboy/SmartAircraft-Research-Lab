@@ -1,5 +1,5 @@
 """
-Smart Aircraft - KILOMETRE WORLD · STAGE 6.0 AIRFRAME DAMAGE & REPAIR
+Smart Aircraft - KILOMETRE WORLD · STAGE 9.0 WAYPOINT AUTONAV + ENGINEERING LAB
 =================================
 Maps are 16 - 40 km wide, aircraft fly at real speeds, and the scenery streams in around you.
 
@@ -12,6 +12,8 @@ WHAT'S IN IT
   * INTERACTIVE MAP PICKER (M): click any location; terrain includes mapped lakes, reservoirs, ponds and rivers
   * AIR ENCOUNTERS (B): compact jet-only HUD, forward-sector game radar, arcade rockets, module damage and visual warning effects
   * STAGE 6 AIRFRAME SYSTEMS: per-aircraft component integrity, handling/engine penalties, damage diagnostics, runway landing and airbase repair
+  * STAGES 7 + 8: engineering estimates, flight-data recorder, CSV export and experiment analysis
+  * STAGE 9: terrain-aware waypoint circuit navigation, route extension and autopilot pause/resume
   * 13 aircraft in the HANGAR (H): trainer, biplane, jet fighter, airliner, flying wing, warbird, aerobatic plane,
     twin-turboprop, business jet, supersonic airliner, glider, helicopter, hot-air balloon - 4 paints each
   * SMART CITIES (M): search/select cities worldwide; real Overture building footprints, available heights/floors, roads and real elevation; Delhi preset on key 9
