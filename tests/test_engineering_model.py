@@ -33,6 +33,13 @@ class EngineeringModelTests(unittest.TestCase):
     def test_density_is_bounded_above_troposphere(self):
         self.assertAlmostEqual(self.density(15000), self.density(11000), places=12)
 
+
+    def test_input_declares_throttle_global_for_waypoint_start(self):
+        tree = ast.parse(SOURCE.read_text(encoding="utf-8"))
+        node = next(n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == "input")
+        globals_declared = {name for stmt in node.body if isinstance(stmt, ast.Global) for name in stmt.names}
+        self.assertIn("throttle", globals_declared)
+
     def test_density_is_finite_and_positive(self):
         for altitude in (0, 1000, 5000, 11000):
             value = self.density(altitude)
